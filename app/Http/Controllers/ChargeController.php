@@ -82,18 +82,4 @@ class ChargeController extends Controller
         return redirect()->route('charges.index')
             ->with('message', 'Charge deleted successfully!');
     }
-
-    public function getActive()
-    {
-        $charges = Charge::active()->get();
-
-        return response()->json($charges);
-    }
-
-    public function getDefault()
-    {
-        $charges = Charge::default()->get();
-
-        return response()->json($charges);
-    }
 }

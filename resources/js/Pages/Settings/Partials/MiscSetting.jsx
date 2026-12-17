@@ -14,9 +14,10 @@ const MiscSetting = ({ handleSubmit, settingFormData, handleChange, setSettingFo
                 optimize_image_size: parsedSettings.optimize_image_size,
                 cheque_alert: parsedSettings.cheque_alert,
                 product_alert: parsedSettings.product_alert,
-                cart_first_focus: parsedSettings.cart_first_focus ?? 'quantity',
-                enable_unit_discount: parsedSettings.enable_unit_discount ?? 'yes',
-                enable_flat_item_discount: parsedSettings.enable_flat_item_discount ?? 'no',
+                cart_first_focus: parsedSettings.cart_first_focus || 'quantity',
+                enable_unit_discount: parsedSettings.enable_unit_discount || 'yes',
+                enable_flat_item_discount: parsedSettings.enable_flat_item_discount || 'no',
+                enable_free_quantity: parsedSettings.enable_free_quantity || 'no',
             }));
         } catch (error) {
             console.error("Failed to parse misc settings:", error);
@@ -108,6 +109,21 @@ const MiscSetting = ({ handleSubmit, settingFormData, handleChange, setSettingFo
                                     name="enable_flat_item_discount"
                                     required
                                     value={settingFormData.enable_flat_item_discount}
+                                    onChange={handleChange}
+                                    select
+                                >
+                                    <MenuItem value="yes">Yes</MenuItem>
+                                    <MenuItem value="no">No</MenuItem>
+                                </TextField>
+                            </Grid>
+                            <Grid size={6}>
+                                <TextField
+                                    fullWidth
+                                    variant="outlined"
+                                    label={"Enable Free Quantity"}
+                                    name="enable_free_quantity"
+                                    required
+                                    value={settingFormData.enable_free_quantity}
                                     onChange={handleChange}
                                     select
                                 >

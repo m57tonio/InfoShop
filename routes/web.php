@@ -3,7 +3,6 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Artisan;
-use Inertia\Inertia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -34,7 +33,6 @@ use App\Http\Controllers\SaleTemplateController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\DevDatabaseController;
 use App\Http\Controllers\ChargeController;
-use App\Http\Controllers\SyncController;
 use App\Http\Controllers\ActivityLogController;
 
 // Installer routes (must be before auth routes)
@@ -44,15 +42,16 @@ Route::get('/', function () {
     return redirect('login');
 });
 
-Route::get('/editor', function () {
-    return Inertia::render('BlockEditor/Editor');
-});
+// Public receipt links. The path segment is a random token; the numeric id is
+// only accepted for authenticated staff, so records cannot be enumerated.
+Route::get('/receipt/{key}', [SaleController::class, 'receipt'])
+    ->where('key', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1')
+    ->name('sales.receipt');
 
-Route::middleware(['auth'])->group(function () {
-    Route::get('/receipt/{id}', [SaleController::class, 'receipt'])->name('sales.receipt');
-    Route::get('/api/receipt-text-raw/{id}', [SaleController::class, 'apiReceipt']);
-    Route::get('/pending-sales-receipt/{contact_id}', [SaleController::class, 'pendingSalesReceipt']);
-});
+Route::get('/pending-sales-receipt/{key}', [SaleController::class, 'pendingSalesReceipt'])
+    ->where('key', '[A-Za-z0-9]+')
+    ->middleware('throttle:60,1');
 
 Route::get('/version', [UpgradeController::class, 'checkVersion']);
 
@@ -62,13 +61,7 @@ Route::match(['get', 'post'], '/automation/backup/run', [BackupController::class
     ->middleware('throttle:5,1')
     ->name('automation.backup');
 
-// Unified Sync API endpoints for offline-first InfoPOS app are now defined in routes/api.php
-
-// Mobile Sales API - For hybrid loading (Firebase + Laravel)
-Route::post('/api/sales/exclude', [SaleController::class, 'getSalesExcluding'])->name('sales.exclude');
-
-// Store config endpoint
-// Route::get('/api/stores/{storeId}', [SyncController::class, 'getStoreConfig']);
+// Unified Sync API endpoints for the offline-first InfoPOS app are defined in routes/api.php
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -110,7 +103,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/pos', [POSController::class, 'index'])->name('pos.index');
     Route::get('/pos/{sale_id}/return', [POSController::class, 'returnIndex'])->name('pos.return');
     Route::post('/pos/checkout', [POSController::class, 'checkout'])->name('pos.checkout');
-    Route::get('/pos/customer-display', [POSController::class, 'customerDisplay']);
     Route::post('/pos/filter', [POSController::class, 'getProductsByFilter']);
     Route::get('/pos/{id}/edit', [POSController::class, 'editSale'])->name('pos.edit');
 
@@ -161,8 +153,6 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/charges', [ChargeController::class, 'store'])->name('charges.store');
     Route::put('/charges/{charge}', [ChargeController::class, 'update'])->name('charges.update');
     Route::delete('/charges/{charge}', [ChargeController::class, 'destroy'])->name('charges.destroy');
-    Route::get('/api/charges/active', [ChargeController::class, 'getActive'])->name('charges.active');
-    Route::get('/api/charges/default', [ChargeController::class, 'getDefault'])->name('charges.default');
 
     Route::get('/expenses', [ExpenseController::class, 'index'])->name('expenses.index');
     Route::post('/expense', [ExpenseController::class, 'store'])->name('expenses.store');

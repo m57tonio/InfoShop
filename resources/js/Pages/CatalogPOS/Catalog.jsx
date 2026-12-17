@@ -2,6 +2,7 @@ import { Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, T
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import Tab from '@mui/material/Tab';
+import { usePage } from '@inertiajs/react';
 import { useSales as useCart } from '@/Context/SalesContext';
 import { Banknote, CheckCircle2, ShoppingCart } from 'lucide-react';
 import numeral from 'numeral';
@@ -12,6 +13,9 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 
 const Catalog = ({ open, id, onClose }) => {
+    const { misc_settings } = usePage().props ?? {};
+    // Free quantity is opt-in via Settings > Misc (`enable_free_quantity`).
+    const enableFreeQuantity = misc_settings?.enable_free_quantity === 'yes';
     const [searchProduct, setSearchProduct] = useState("");
     const [products, setProducts] = useState([]);
     const [value, setValue] = useState('products');
@@ -44,10 +48,10 @@ const Catalog = ({ open, id, onClose }) => {
         const { item: cartItem, index } = getCartItem(product);
 
         const quantity = parseInt(field === "quantity" ? val : cartItem?.quantity || 0, 10);
-        const free_quantity = parseInt(field === "free_quantity" ? val : cartItem?.free_quantity || 0, 10);
+        const free_quantity = enableFreeQuantity
+            ? parseInt(field === "free_quantity" ? val : cartItem?.free_quantity || 0, 10)
+            : 0;
         const flat_discount = parseFloat(field === "flat_discount" ? val : cartItem?.flat_discount || 0);
-
-        console.log("quantity", quantity)
 
         if (!quantity && !free_quantity) {
             removeFromCart(index);
@@ -105,7 +109,7 @@ const Catalog = ({ open, id, onClose }) => {
                                                     {numeral(product.stock_quantity).format("0,0")}
                                                 </div>
                                             </div>
-                                            <div className="mt-2 grid grid-cols-[30px_1fr_1fr_1fr] gap-4 items-center">
+                                            <div className={`mt-2 grid ${enableFreeQuantity ? 'grid-cols-[30px_1fr_1fr_1fr]' : 'grid-cols-[30px_1fr_1fr]'} gap-4 items-center`}>
                                                 <div>
                                                     <CheckCircle2
                                                         size={30}
@@ -123,17 +127,19 @@ const Catalog = ({ open, id, onClose }) => {
                                                         onChange={(e) => handleUpdateCart(product, "quantity", e.target.value)}
                                                     />
                                                 </div>
-                                                <div>
-                                                    <div className="text-gray-500 text-xs">Free Qty</div>
-                                                    <input
-                                                        type="number"
-                                                        min="0"
-                                                        className="border border-gray-300 rounded-md py-1 px-2 w-15"
-                                                        value={cartItem?.free_quantity || ""}
-                                                        onFocus={(e) => e.target.select()}
-                                                        onChange={(e) => handleUpdateCart(product, "free_quantity", e.target.value)}
-                                                    />
-                                                </div>
+                                                {enableFreeQuantity && (
+                                                    <div>
+                                                        <div className="text-gray-500 text-xs">Free Qty</div>
+                                                        <input
+                                                            type="number"
+                                                            min="0"
+                                                            className="border border-gray-300 rounded-md py-1 px-2 w-15"
+                                                            value={cartItem?.free_quantity || ""}
+                                                            onFocus={(e) => e.target.select()}
+                                                            onChange={(e) => handleUpdateCart(product, "free_quantity", e.target.value)}
+                                                        />
+                                                    </div>
+                                                )}
                                                 <div>
                                                     <div className="text-gray-500 text-xs">Disc</div>
                                                     <input

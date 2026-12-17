@@ -133,6 +133,7 @@ export default function Setting({ settings }) {
             auto_open_print_dialog: settings.auto_open_print_dialog ?? '0',
             enable_unit_discount: 'yes',
             enable_flat_item_discount: 'no',
+            enable_free_quantity: 'no',
             cart_first_focus: 'quantity',
             ...currencySettings,
         };

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use App\Traits\Userstamps;
+use Illuminate\Support\Str;
 
 class Contact extends Model
 {
@@ -37,8 +38,20 @@ class Contact extends Model
         'balance',
         'loyalty_points',
         'type',   // Type of contact: customer or vendor
-        'whatsapp'
+        'whatsapp',
+        'public_token',
     ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($contact) {
+            if (empty($contact->public_token)) {
+                $contact->public_token = Str::random(40);
+            }
+        });
+    }
 
 
     // $customers = Contact::customers()->get();

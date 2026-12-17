@@ -18,6 +18,8 @@ import {
 import PrintIcon from "@mui/icons-material/Print";
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import ArrowBackIosIcon from "@mui/icons-material/ArrowBackIos";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import CheckIcon from "@mui/icons-material/Check";
 import { styled } from "@mui/material/styles";
 import dayjs from "dayjs";
 import { useReactToPrint } from "react-to-print";
@@ -25,6 +27,7 @@ import Barcode from "./Barcode";
 import { snapdom } from '@zumer/snapdom';
 import { Download } from "lucide-react";
 import { useCurrencyFormatter } from "../../lib/currencyFormatter";
+import { copyToClipboard } from "../../lib/clipboard";
 
 export function ReceiptDisplay({ 
     sale, 
@@ -33,12 +36,16 @@ export function ReceiptDisplay({
     user_name, 
     credit_sale = false,
     autoTriggerPrint = false,
-    hideActionButtons = false
+    hideActionButtons = false,
+    public_url,
+    isPublic = false
 }) {
     const contentRef = useRef(null);
     const reactToPrintFn = useReactToPrint({ contentRef });
     const [receiptNo, setReceiptNo] = useState(sale ? ' ' + sale.sale_prefix + "/" + sale.invoice_number : '');
+    const [linkCopied, setLinkCopied] = useState(false);
     const formatCurrency = useCurrencyFormatter();
+    const shareUrl = public_url || window.location.href;
 
     // Auto-trigger print when component mounts if enabled
     useEffect(() => {
@@ -51,7 +58,7 @@ export function ReceiptDisplay({
     }, [autoTriggerPrint, reactToPrintFn]);
 
     const handleWhatsAppShare = () => {
-        const currentUrl = window.location.href;
+        const currentUrl = shareUrl;
         const message = `Your purchase at ${settings.shop_name} receipt: \n${currentUrl}`;
         const encodedMessage = encodeURIComponent(message);
         let whatsappNumber = sale.whatsapp;
@@ -107,6 +114,15 @@ export function ReceiptDisplay({
             console.error('Failed to capture and download:', error);
         } finally {
             document.body.removeChild(elementToCapture);
+        }
+    };
+
+    const handleCopyLink = async () => {
+        if (!public_url) return;
+        const copied = await copyToClipboard(public_url);
+        if (copied) {
+            setLinkCopied(true);
+            setTimeout(() => setLinkCopied(false), 2000);
         }
     };
 
@@ -178,14 +194,21 @@ export function ReceiptDisplay({
             <ReceiptContainer square={false} className="receipt-container">
                 {!hideActionButtons && (
                     <Box className="flex justify-between items-center mb-3 print:hidden text-black">
-                        <Button
-                            onClick={() => window.history.back()}
-                            variant="outlined"
-                            startIcon={<ArrowBackIosIcon />}
-                        >
-                            Back
-                        </Button>
+                        {!isPublic ? (
+                            <Button
+                                onClick={() => window.history.back()}
+                                variant="outlined"
+                                startIcon={<ArrowBackIosIcon />}
+                            >
+                                Back
+                            </Button>
+                        ) : <span />}
                         <Box className="flex gap-2">
+                            {public_url && (
+                                <IconButton onClick={handleCopyLink} color={linkCopied ? "primary" : "default"} title="Copy shareable link">
+                                    {linkCopied ? <CheckIcon fontSize="medium" /> : <ContentCopyIcon fontSize="medium" />}
+                                </IconButton>
+                            )}
                             <IconButton onClick={handleWhatsAppShare} color="success"><WhatsAppIcon fontSize="medium" /></IconButton>
                             <IconButton onClick={() => handleImageDownload(true, 'jpg')}>
                                 <Download />

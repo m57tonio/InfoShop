@@ -94,13 +94,24 @@ class SaleController extends Controller
         ]);
     }
 
-    public function receipt(Request $request, $id)
+    public function receipt(Request $request, $key)
     {
-        $receiptData = ReceiptDataService::getReceiptData($id);
+        $sale = Sale::where('public_token', $key)->first();
+
+        if (!$sale && $request->user()) {
+            $sale = Sale::find($key);
+        }
+
+        abort_unless($sale, 404);
+
+        $receiptData = ReceiptDataService::getReceiptData($sale->id);
 
         if (!$receiptData['sale']) {
             abort(404);
         }
+
+        $receiptData['public_url'] = url('/receipt/' . $sale->public_token);
+        $receiptData['isPublic'] = $request->user() === null;
 
         if ($request->expectsJson()) {
             return response()->json($receiptData);
@@ -216,8 +227,18 @@ class SaleController extends Controller
         ]);
     }
 
-    public function pendingSalesReceipt(Request $request, $contact_id)
+    public function pendingSalesReceipt(Request $request, $key)
     {
+        $contact = Contact::where('public_token', $key)->first();
+
+        if (!$contact && $request->user()) {
+            $contact = Contact::find($key);
+        }
+
+        abort_unless($contact, 404);
+
+        $contact_id = $contact->id;
+
         $settings = Setting::all();
         $settingArray = $settings->pluck('meta_value', 'meta_key')->all();
         $sales = Sale::select(
@@ -275,6 +296,8 @@ class SaleController extends Controller
                 'salesItems' => '',
                 'settings' => $settingArray,
                 'credit_sale' => true,
+                'public_url' => url('/pending-sales-receipt/' . $contact->public_token),
+                'isPublic' => $request->user() === null,
             ]);
         }
 
@@ -334,6 +357,8 @@ class SaleController extends Controller
             'salesItems' => $salesItems,
             'settings' => $settingArray,
             'credit_sale' => true,
+            'public_url' => url('/pending-sales-receipt/' . $contact->public_token),
+            'isPublic' => $request->user() === null,
         ]);
     }
 
@@ -434,93 +459,5 @@ class SaleController extends Controller
         }
 
         return response()->json(['success' => 'Notification sent successfully'], 200);
-    }
-
-    function formatQuantity($quantity)
-    {
-        if (fmod($quantity, 1) !== 0.0) {
-            return number_format($quantity, 2);
-        }
-        return (int) $quantity;
-    }
-
-    /**
-     * Get sales excluding the provided invoice numbers
-     * Used by mobile app (infopos) to fetch sales for hybrid loading
-     * Deduplicates Firebase records by excluding their invoice numbers
-     * Supports pagination for efficient data loading
-     */
-    public function getSalesExcluding(Request $request)
-    {
-        try {
-            $request->validate([
-                'excludeInvoiceNumbers' => 'required|array',
-                'store_id' => 'required|integer',
-                'page' => 'integer|min:1',
-                'per_page' => 'integer|min:1|max:500',
-            ]);
-
-            $excludeInvoiceNumbers = $request->input('excludeInvoiceNumbers', []);
-            $storeId = $request->input('store_id');
-            $page = $request->input('page', 1);
-            $perPage = $request->input('per_page', 100);
-
-            // Verify store exists
-            $store = \App\Models\Store::find($storeId);
-            if (!$store) {
-                return response()->json([
-                    'error' => 'Store not found',
-                ], 404);
-            }
-
-            $query = Sale::where('store_id', $storeId)
-                ->orderBy('created_at', 'desc');
-
-            // Exclude sales by sync_id (Firebase invoice numbers)
-            if (!empty($excludeInvoiceNumbers)) {
-                $query->whereNotIn('sync_id', $excludeInvoiceNumbers);
-            }
-
-            $sales = $query->select([
-                'id',
-                'invoice_number',
-                'sync_id',
-                'contact_id',
-                'sale_date',
-                'sale_time',
-                'total_amount',
-                'discount',
-                'total_charge_amount',
-                'amount_received',
-                'profit_amount',
-                'status',
-                'payment_status',
-                'created_at',
-                'created_by',
-                'note',
-            ])
-            ->paginate($perPage, ['*'], 'page', $page);
-
-            return response()->json([
-                'data' => $sales->items(),
-                'pagination' => [
-                    'current_page' => $sales->currentPage(),
-                    'per_page' => $sales->perPage(),
-                    'total' => $sales->total(),
-                    'last_page' => $sales->lastPage(),
-                    'has_more' => $sales->hasMorePages(),
-                ],
-            ], 200);
-        } catch (\Illuminate\Validation\ValidationException $e) {
-            return response()->json([
-                'error' => 'Validation failed',
-                'messages' => $e->errors(),
-            ], 422);
-        } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Failed to fetch sales',
-                'message' => $e->getMessage(),
-            ], 500);
-        }
     }
 }

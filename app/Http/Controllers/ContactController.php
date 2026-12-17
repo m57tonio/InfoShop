@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Contact;
+use App\Models\Setting;
 use App\Models\Store;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -46,12 +47,19 @@ class ContactController extends Controller
         $contacts = $this->getContacts($type, $filters);
 
         $stores = Store::select('id', 'name')->get();
+
+        // Parsed misc settings so the mobile catalog can honour
+        // Settings > Misc (e.g. `enable_free_quantity`).
+        $miscSettings = Setting::where('meta_key', 'misc_settings')->first();
+        $miscSettings = $miscSettings ? json_decode($miscSettings->meta_value, true) : [];
+
         // Render the Inertia view with the collections data
         return Inertia::render('Contact/Contact', [
             'contacts' => $contacts,
             'stores'=>$stores,
             'type' =>$type,
             'pageLabel'=>$type.'s',
+            'misc_settings' => $miscSettings,
         ]);
     }
 

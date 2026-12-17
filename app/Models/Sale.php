@@ -9,6 +9,7 @@ use Spatie\Activitylog\LogOptions;
 use Spatie\Activitylog\Traits\LogsActivity;
 use App\Models\Store;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class Sale extends Model
 {
@@ -49,11 +50,18 @@ class Sale extends Model
         'deleted_by',
         'cart_snapshot',
         'sale_time',
+        'public_token',
     ];
 
     protected static function boot()
     {
         parent::boot();
+
+        static::creating(function ($sale) {
+            if (empty($sale->public_token)) {
+                $sale->public_token = Str::random(40);
+            }
+        });
 
         static::created(function ($sale) {
             // Only generate invoice number if not already provided (e.g., from mobile/offline sales)

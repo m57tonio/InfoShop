@@ -669,9 +669,4 @@ class POSController extends Controller
             return response()->json(['error' => $e->getMessage()], 500);
         }
     }
-
-    public function customerDisplay()
-    {
-        return Inertia::render('POS/CustomerDisplay', []);
-    }
 }

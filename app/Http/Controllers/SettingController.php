@@ -271,9 +271,12 @@ class SettingController extends Controller
                 'optimize_image_width' => $request->input('optimize_image_width'),
                 'cheque_alert' => $request->input('cheque_alert'),
                 'product_alert' => $request->input('product_alert'),
-                'cart_first_focus' => $request->input('cart_first_focus'),
-                'enable_unit_discount' => $request->input('enable_unit_discount'),
-                'enable_flat_item_discount' => $request->input('enable_flat_item_discount'),
+                'cart_first_focus' => $request->input('cart_first_focus') ?: 'quantity',
+                'enable_unit_discount' => $request->input('enable_unit_discount') ?: 'yes',
+                'enable_flat_item_discount' => $request->input('enable_flat_item_discount') ?: 'no',
+                // Free quantity on a cart line (e.g. "buy 2 get 1 free").
+                // Off by default so existing shops see no change.
+                'enable_free_quantity' => $request->input('enable_free_quantity') ?: 'no',
             ];
             $settingsData['misc_settings'] = json_encode($miscSettings);
         } 

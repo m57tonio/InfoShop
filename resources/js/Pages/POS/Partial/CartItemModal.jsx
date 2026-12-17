@@ -266,6 +266,35 @@ export default function CartItemModal() {
                             )}
                         </Grid>
 
+                                {/* Free quantity on a cart line is opt-in via
+                                    Settings > Misc (`enable_free_quantity`).
+                                    Hidden for reload lines (always qty 1). */}
+                                {misc_settings?.enable_free_quantity === 'yes' && formState.product_type !== "reload" && (
+                                    <Grid size={6}>
+                                        <TextField
+                                            fullWidth
+                                            type="number"
+                                            name="free_quantity"
+                                            label="Free Qty"
+                                            variant="outlined"
+                                            value={formState.free_quantity ?? 0}
+                                            onChange={handleInputChange}
+                                            sx={{
+                                                mt: "0.5rem",
+                                                input: { fontSize: "1rem" },
+                                            }}
+                                            onFocus={(event) => {
+                                                event.target.select();
+                                            }}
+                                            slotProps={{
+                                                inputLabel: {
+                                                    shrink: true,
+                                                },
+                                            }}
+                                        />
+                                    </Grid>
+                                )}
+
                         <Grid size={6}>
                             <TextField
                                 fullWidth
